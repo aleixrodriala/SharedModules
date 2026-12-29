@@ -119,6 +119,12 @@ public final class DownloadManager {
             throw new IllegalStateException("Error: bad response");
         }
 
+        // NEWTUBE(update-errors): an error page used to be saved as if it were the requested file
+        if (!response.isSuccessful()) {
+            response.close();
+            throw new HttpException(response.code());
+        }
+
         mResponseStream = new BufferedInputStream(response.body().byteStream());
 
         if (mRequest.mDestinationUri != null) {
@@ -220,8 +226,14 @@ public final class DownloadManager {
                     "update-download done bytes=" + transfer.mBytes + " ms=" + transfer.mElapsedMs :
                     "update-download " + transfer.mAbortReason + " bytes=" + transfer.mBytes + " ms=" + transfer.mElapsedMs);
 
-            // zero length = the caller discards the file
-            mTotalLen = transfer.mAbortReason == null ? (int) transfer.mBytes : 0;
+            // NEWTUBE(update-errors): says why it stopped; the caller deletes the partial file
+            if (Transfer.STALL.equals(transfer.mAbortReason)) {
+                throw new SocketTimeoutException("Download stalled at " + transfer.mBytes + " bytes");
+            } else if (transfer.mAbortReason != null) {
+                throw new IllegalStateException(METERED_MESSAGE);
+            }
+
+            mTotalLen = (int) transfer.mBytes;
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
         } finally {
@@ -506,6 +518,16 @@ public final class DownloadManager {
 
     public interface ProgressListener {
         void update(long bytesRead, long contentLength, boolean done);
+    }
+
+    /** NEWTUBE(update-errors): the server answered, but not with the file. */
+    public static final class HttpException extends IllegalStateException {
+        public final int code;
+
+        public HttpException(int code) {
+            super("HTTP " + code);
+            this.code = code;
+        }
     }
 
     public static class MyRequest {

@@ -8,6 +8,7 @@ import com.liskovsoft.appupdatechecker2.core.AppDownloader;
 import com.liskovsoft.appupdatechecker2.core.AppDownloaderListener;
 import com.liskovsoft.appupdatechecker2.core.AppVersionChecker;
 import com.liskovsoft.appupdatechecker2.core.AppVersionCheckerListener;
+import com.liskovsoft.appupdatechecker2.core.InvalidApkException;
 import com.liskovsoft.appupdatechecker2.core.UpdateManifest;
 import com.liskovsoft.appupdatechecker2.other.SettingsManager;
 import com.liskovsoft.appupdatechecker2.other.downloadmanager.DownloadManager;
@@ -268,7 +269,7 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
         if (!checkApk(path, mLatestVersionNumber)) {
             // NEWTUBE(update-flow): used to return silently, leaving whoever asked waiting forever
             FileHelpers.delete(path);
-            mListener.onDownloadError(new IllegalStateException("The downloaded file is not NewTube " + mLatestVersionName));
+            mListener.onDownloadError(new InvalidApkException("The downloaded file is not NewTube " + mLatestVersionName));
             return;
         }
 
