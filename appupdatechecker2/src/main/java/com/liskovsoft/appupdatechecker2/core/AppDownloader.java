@@ -108,6 +108,9 @@ public class AppDownloader {
     }
 
     private class AppDownloadTask extends AsyncTask<Uri[],Void,String> {
+        // NEWTUBE(update-errors): why the last url failed; handed to the listener as the cause
+        private Exception mError;
+
         @Override
         protected String doInBackground(Uri[]... args) {
             Uri[] uris = args[0];
@@ -144,8 +147,8 @@ public class AppDownloader {
                 mListener.onDownloadError(new CancellationException("Update download cancelled"));
             } else {
                 String msg = "Error while download. Install path is null";
-                Log.e(TAG, msg);
-                mListener.onDownloadError(new IllegalStateException(msg));
+                Log.e(TAG, msg, mError);
+                mListener.onDownloadError(new IllegalStateException(msg, mError));
             }
         }
 
@@ -177,16 +180,19 @@ public class AppDownloader {
                             path = destination.getPath();
                         } else { // do cleanup
                             FileHelpers.delete(destination.getPath());
+                            mError = new InvalidApkException("Too small for an APK: " + size + " bytes");
                         }
                     }
                 } catch (IllegalStateException ex) { // 403 or something else
                     Log.d(TAG, ex.toString());
+                    mError = ex;
                     // NEWTUBE(update-stall): a transfer that died mid-file (read timeout, reset) left a
                     // partial APK behind; nothing can resume it, so don't keep it around.
                     FileHelpers.delete(outputFile.getPath());
                 }
             } catch (IllegalStateException ex) { // CANNOT OBTAIN WRITE PERMISSIONS
                 Log.e(TAG, ex.getMessage(), ex);
+                mError = ex;
             }
             return path;
         }

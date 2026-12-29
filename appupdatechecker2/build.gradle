@@ -14,6 +14,7 @@ android {
     //publishNonDefault true
 
     compileSdk = project.ext.compileSdkVersion
+    testOptions.unitTests.includeAndroidResources = true
 
     defaultConfig {
         minSdk = project.ext.minSdkVersion
@@ -44,6 +45,7 @@ dependencies {
     testImplementation 'junit:junit:' + junitVersion
     // NEWTUBE(update-flow): the real org.json for UpdateManifestTest (android.jar only has stubs)
     testImplementation 'org.json:json:20240303'
+    testImplementation 'org.robolectric:robolectric:' + robolectricVersion
 
     // Removed melautils.jar - only StreamUtils was used, now provided as source
     // See: src/main/java/edu/mit/mobile/android/utils/StreamUtils.java
